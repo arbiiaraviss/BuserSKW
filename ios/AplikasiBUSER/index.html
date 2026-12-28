@@ -2349,6 +2349,51 @@ ${buildLPHtml()
   toast("File Word (.doc) LP Model A berhasil diunduh!");
 }
 
+// ======== NATIVE IOS (TROLLSTORE WKWEBVIEW) SAVE / SHARE BRIDGE ========
+function isIosAppBridge() {
+  return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosBridge);
+}
+
+function blobToBase64Pure(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || "");
+      const idx = res.indexOf(",");
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = () => reject(new Error("Gagal membaca file blob."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function saveBlobCrossPlatform(blob, fileName, successMsg) {
+  if (isIosAppBridge()) {
+    try {
+      const b64 = await blobToBase64Pure(blob);
+      window.webkit.messageHandlers.iosBridge.postMessage({
+        action: "saveFile",
+        fileName: fileName,
+        base64: b64
+      });
+      toast("Membuka menu Simpan / Bagikan iPhone...");
+      return true;
+    } catch (e) {
+      toast("Gagal menyiapkan file untuk iPhone: " + (e.message || e));
+      return false;
+    }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  if (successMsg) toast(successMsg);
+  return true;
+}
+
 // ======== UNDUH NATIVE WORD (.DOCX) ASLI — F4, LOGO 22x20 mm, LAYOUT PRESISI ========
 function base64DataUriToBytes(dataUri) {
   const b64 = String(dataUri || "").split(",")[1] || "";
@@ -2622,15 +2667,8 @@ async function downloadDocxFile() {
 
   toast("Membuat file .DOCX...");
   const blob = await Packer.toBlob(doc);
-  const a = document.createElement("a");
   const safeName = (state.tsk_nama || "LP_MODEL_A").replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 32);
-  a.href = URL.createObjectURL(blob);
-  a.download = `LP_A_${safeName}_${state.tgl_lp || "draft"}.docx`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  toast("File Word (.docx) asli berhasil diunduh!");
+  await saveBlobCrossPlatform(blob, `LP_A_${safeName}_${state.tgl_lp || "draft"}.docx`, "File Word (.docx) asli berhasil diunduh!");
 }
 
 // ======== UNDUH PDF LANGSUNG (.PDF) — UKURAN F4 ========
@@ -2647,14 +2685,20 @@ async function downloadPdfFile() {
   el.style.boxShadow = "none";
   toast("Membuat file .PDF ukuran F4...");
   try {
-    await window.html2pdf().set({
+    const pdfOpts = {
       margin: [5, 10, 8, 10],
       filename: `LP_A_${safeName}_${state.tgl_lp || "draft"}.pdf`,
       image: { type: "jpeg", quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
       jsPDF: { unit: "mm", format: [215, 330], orientation: "portrait" }
-    }).from(el).save();
-    toast("File PDF (.pdf) berhasil diunduh!");
+    };
+    if (isIosAppBridge()) {
+      const pdfBlob = await window.html2pdf().set(pdfOpts).from(el).outputPdf("blob");
+      await saveBlobCrossPlatform(pdfBlob, pdfOpts.filename, "File PDF (.pdf) siap disimpan!");
+    } else {
+      await window.html2pdf().set(pdfOpts).from(el).save();
+      toast("File PDF (.pdf) berhasil diunduh!");
+    }
   } catch (err) {
     toast("Gagal membuat PDF otomatis. Membuka dialog Cetak / Simpan PDF...");
     setTimeout(() => window.print(), 150);
@@ -2665,15 +2709,8 @@ async function downloadPdfFile() {
 
 function downloadTXT() {
   const blob = new Blob([buildWAText()], { type: "text/plain;charset=utf-8" });
-  const a = document.createElement("a");
   const safeName = (state.tsk_nama || "LAPORAN_WA").replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 32);
-  a.href = URL.createObjectURL(blob);
-  a.download = `Laporan_WA_${safeName}_${state.tgl_lp || "draft"}.txt`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  toast("File teks (.txt) Laporan WA berhasil diunduh!");
+  saveBlobCrossPlatform(blob, `Laporan_WA_${safeName}_${state.tgl_lp || "draft"}.txt`, "File teks (.txt) Laporan WA berhasil diunduh!");
 }
 
 // ======== ARCHIVE (LOCALSTORAGE SAFE) ========
@@ -2901,7 +2938,11 @@ document.getElementById("btnDownloadDOCX").addEventListener("click", downloadDoc
 document.getElementById("btnDownloadPDF").addEventListener("click", downloadPdfFile);
 document.getElementById("btnPrintLP").addEventListener("click", () => {
   switchPreview("lp");
-  setTimeout(() => window.print(), 120);
+  if (isIosAppBridge()) {
+    setTimeout(() => window.webkit.messageHandlers.iosBridge.postMessage({ action: "print" }), 120);
+  } else {
+    setTimeout(() => window.print(), 120);
+  }
 });
 document.getElementById("btnCopyLP").addEventListener("click", () => {
   const txt = document.getElementById("lpPaper").innerText;
