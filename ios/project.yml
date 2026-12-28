@@ -1,0 +1,26 @@
+name: AplikasiBUSER
+options:
+  bundleIdPrefix: id.polres.singkawang
+  deploymentTarget:
+    iOS: "14.0"
+targets:
+  AplikasiBUSER:
+    type: application
+    platform: iOS
+    sources:
+      - path: AplikasiBUSER
+        excludes:
+          - Info.plist
+    resources:
+      - path: AplikasiBUSER/index.html
+      - path: AplikasiBUSER/Assets.xcassets
+    settings:
+      base:
+        INFOPLIST_FILE: AplikasiBUSER/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: id.polres.singkawang.buser
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
