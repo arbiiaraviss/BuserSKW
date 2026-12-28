@@ -1,0 +1,18 @@
+PANDUAN MEMBUAT FILE APK — APLIKASI BUSER
+==========================================
+
+Folder ini berisi source code lengkap Android (WebView + Ikon Aplikasi BUSER + Support Upload KTP/PDF + WhatsApp).
+
+CARA 1: Build APK Otomatis Lewat GitHub (PALING MUDAH — Tanpa Install Android Studio)
+1. Buat repository baru (kosong) di https://github.com/new (misalnya: aplikasi-buser).
+2. Ekstrak file ZIP ini, lalu upload seluruh isinya ke repository GitHub tersebut (termasuk folder .github).
+3. Buka tab "Actions" di GitHub -> klik "Build Aplikasi BUSER APK" -> klik "Run workflow".
+4. Tunggu ~2 menit hingga centang hijau -> scroll ke bawah -> download "Aplikasi-BUSER-APK".
+5. Ekstrak file download tersebut untuk mendapatkan file `app-debug.apk`, kirim ke HP Android Anda, lalu install!
+
+CARA 2: Build APK di Komputer (Android Studio)
+1. Install Android Studio dari https://developer.android.com/studio
+2. Pilih "Open" -> arahkan ke folder hasil ekstrak ZIP ini.
+3. Tunggu proses Gradle Sync selesai.
+4. Klik menu Build -> Build Bundle(s) / APK(s) -> Build APK(s).
+5. File APK siap di: app/build/outputs/apk/debug/app-debug.apk
