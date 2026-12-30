@@ -1124,6 +1124,42 @@
       font-size: 10pt !important;
     }
   }
+  .lp-no-builder {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--navy);
+  }
+  .lp-no-prefix, .lp-no-suffix {
+    padding: 8px 9px;
+    white-space: nowrap;
+    background: #eef2f7;
+    color: #334155;
+    user-select: none;
+  }
+  .lp-no-num {
+    width: 78px !important;
+    border: none !important;
+    border-left: 1px solid var(--border-strong) !important;
+    border-right: 1px solid var(--border-strong) !important;
+    border-radius: 0 !important;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13.5px;
+    background: #fff !important;
+    padding: 8px 6px !important;
+  }
+  .lp-no-preview-line {
+    font-size: 11.5px;
+    color: #475569;
+    margin-top: 4px;
+    word-break: break-word;
+  }
 </style>
 </head>
 <body>
@@ -1179,8 +1215,14 @@
       </summary>
       <div class="section-body">
         <div class="field">
-          <label for="f_lp_no_doc">Nomor Laporan Polisi (LP Model A)</label>
-          <input type="text" id="f_lp_no_doc" placeholder="LP/A/  /IX/2026/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT">
+          <label for="f_lp_no_urut">Nomor Laporan Polisi (Format Baku · Bulan Romawi &amp; Tahun Otomatis)</label>
+          <div class="lp-no-builder">
+            <span class="lp-no-prefix">LP/A/</span>
+            <input type="text" id="f_lp_no_urut" class="lp-no-num" inputmode="numeric">
+            <span class="lp-no-suffix" id="lpNoSuffix">/XII/2026/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT</span>
+          </div>
+          <input type="hidden" id="f_lp_no_doc">
+          <div class="lp-no-preview-line" id="lpNoFullPreview"></div>
         </div>
         <div class="grid-2">
           <div class="field">
@@ -1791,6 +1833,33 @@ function syncPelaporDropdown() {
   sel.value = idx >= 0 ? String(idx) : "";
 }
 
+function getDeviceMonthYear() {
+  const now = new Date();
+  return { roman: ROMAWI[now.getMonth()], year: now.getFullYear() };
+}
+
+function syncLpNumberDoc() {
+  const dev = getDeviceMonthYear();
+  const suffix = `/${dev.roman}/${dev.year}/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT`;
+  const numRaw = String(state.lp_no_urut ?? "").trim();
+  const full = `LP/A/${numRaw || "  "}${suffix}`;
+  state.lp_no_doc = full;
+  state.lp_no_wa = full;
+  const sufEl = document.getElementById("lpNoSuffix");
+  const docEl = document.getElementById("f_lp_no_doc");
+  const prevEl = document.getElementById("lpNoFullPreview");
+  const urutEl = document.getElementById("f_lp_no_urut");
+  if (sufEl) sufEl.textContent = suffix;
+  if (docEl) docEl.value = full;
+  if (prevEl) prevEl.textContent = `Nomor lengkap: ${full}`;
+  if (urutEl && document.activeElement !== urutEl) urutEl.value = state.lp_no_urut ?? "";
+}
+
+function extractLpNoUrut(str) {
+  const m = String(str || "").match(/LP\/A\/([^\/\s]+)/i);
+  return m ? m[1].trim() : "";
+}
+
 function loadStateToForm() {
   FIELD_IDS.forEach(id => {
     const el = document.getElementById("f_" + id);
@@ -1799,6 +1868,8 @@ function loadStateToForm() {
   syncPelaporDropdown();
   renderWitnessInputs();
   renderEvidenceInputs();
+  if (typeof state.lp_no_urut === "undefined") state.lp_no_urut = extractLpNoUrut(state.lp_no_doc);
+  syncLpNumberDoc();
   renderPreviews();
 }
 
@@ -2821,6 +2892,7 @@ document.getElementById("btnNewCase").addEventListener("click", () => {
   state = {
     ...keepFixed,
     perihal: "PENGUNGKAPAN PERKARA TINDAK PIDANA ... DI WILAYAH HUKUM POLRES SINGKAWANG.",
+    lp_no_urut: "",
     lp_no_wa: `LP/A/  /${rom}/${today.getFullYear()}/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT`,
     lp_no_doc: `LP/A/  /${rom}/${today.getFullYear()}/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT`,
     tgl_lp: isoToday,
@@ -2870,6 +2942,7 @@ function buildContohLPState() {
   const d = getTodayIsoAndRoman();
   const s = JSON.parse(JSON.stringify(PRESET_OKT));
   s.tgl_lp = d.iso;
+  s.lp_no_urut = "31";
   s.lp_no_doc = `LP/A/31/${d.roman}/${d.year}/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT`;
   return s;
 }
@@ -3624,11 +3697,66 @@ document.getElementById("f_pelapor_preset").addEventListener("change", e => {
   toast(`Pelapor diubah ke ${person.nama} (${person.pangkat} / ${person.nrp}).`);
 });
 
+const elLpNoUrut = document.getElementById("f_lp_no_urut");
+if (elLpNoUrut) {
+  elLpNoUrut.addEventListener("input", e => {
+    state.lp_no_urut = e.target.value.replace(/[^0-9A-Za-z.-]/g, "");
+    syncLpNumberDoc();
+    renderPreviews();
+  });
+}
+
 // Init
 if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 }
-state = buildContohLPState();
+function buildEmptyLPState() {
+  const keepFixed = {};
+  Object.keys(DEFAULT_FIXED).forEach(k => { keepFixed[k] = DEFAULT_FIXED[k]; });
+  const today = new Date();
+  const isoToday = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+  const rom = ROMAWI[today.getMonth()];
+  return {
+    ...keepFixed,
+    perihal: "PENGUNGKAPAN PERKARA TINDAK PIDANA ... DI WILAYAH HUKUM POLRES SINGKAWANG.",
+    lp_no_urut: "",
+    lp_no_wa: `LP/A/  /${rom}/${today.getFullYear()}/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT`,
+    lp_no_doc: `LP/A/  /${rom}/${today.getFullYear()}/SPKT.SATRESKRIM/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT`,
+    tgl_lp: isoToday,
+    jam_lp: "",
+    apa_terjadi: "",
+    pasal_lp: "",
+    pasal_wa: "",
+    tgl_kejadian: isoToday,
+    jam_kejadian: "",
+    jam_tiba: "",
+    tkp: "",
+    koordinat: "",
+    tsk_nama: "",
+    tsk_nik: "",
+    tsk_jk: "Laki-laki",
+    tsk_tempat_lahir: "Singkawang",
+    tsk_tgl_lahir: "",
+    tsk_umur: "",
+    tsk_agama: "Islam",
+    tsk_suku: "",
+    tsk_wn: "Indonesia",
+    tsk_pekerjaan: "",
+    tsk_alamat: "",
+    korban: "-",
+    bagaimana: "",
+    witnesses: [{ nama: "", keterangan: "Ketua RT", jk: "Laki-laki", pekerjaan: "", alamat: "" }],
+    evidences: [{ type: "item", desc: "", note: "", amount: "" }],
+    uraian_lp: "",
+    kronologis_kejadian: "",
+    kronologis_ungkap: "",
+    modus: "",
+    tindakan_lp: PRESET_OKT.tindakan_lp,
+    tindakan_wa: "",
+    rtl_wa: PRESET_OKT.rtl_wa
+  };
+}
+state = buildEmptyLPState();
 document.getElementById("archiveCount").textContent = getArchive().length;
 loadStateToForm();
 </script>

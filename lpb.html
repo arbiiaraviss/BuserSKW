@@ -4737,9 +4737,58 @@ if (btnAddExtra) {
 if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 }
-state = buildContohLPState();
+function buildEmptyLPState() {
+  const keepFixed = {};
+  Object.keys(DEFAULT_FIXED).forEach(k => { keepFixed[k] = DEFAULT_FIXED[k]; });
+  const d = getTodayIsoAndRoman();
+  return {
+    ...keepFixed,
+    lp_no_urut: "",
+    waktu_diketahui: false,
+    lp_no_doc: `LP/B/  /${d.roman}/${d.year}/SPKT/POLRES SINGKAWANG/POLDA KALIMANTAN BARAT`,
+    tgl_lp: d.iso,
+    jam_lp: "",
+    apa_terjadi: "",
+    pasal_lp: "",
+    tgl_kejadian: d.iso,
+    jam_kejadian: "",
+    tkp: "",
+    plp_nama: "",
+    plp_nik: "",
+    plp_jk: "Laki-laki",
+    plp_tempat_lahir: "Singkawang",
+    plp_tgl_lahir: "",
+    plp_umur: "",
+    plp_agama: "Islam",
+    plp_wn: "Indonesia",
+    plp_pekerjaan: "",
+    plp_hp: "",
+    plp_alamat: "",
+    tsk_lidik: false,
+    tsk_nama: "",
+    tsk_nik: "",
+    tsk_jk: "Laki-laki",
+    tsk_tempat_lahir: "Singkawang",
+    tsk_tgl_lahir: "",
+    tsk_umur: "",
+    tsk_agama: "Islam",
+    tsk_wn: "Indonesia",
+    tsk_pekerjaan: "",
+    tsk_alamat: "",
+    korban: "",
+    bagaimana: "",
+    kerugian: "",
+    witnesses: [{ nama: "", keterangan: "Saksi Mata", jk: "Laki-laki", pekerjaan: "", alamat: "" }],
+    evidences: [{ type: "item", desc: "", note: "", amount: "" }],
+    uraian_lp: "",
+    tindakan_lp: PRESET_CONTOH.tindakan_lp
+  };
+}
+if (typeof extraPasals !== "undefined") { extraPasals = []; }
+state = buildEmptyLPState();
 document.getElementById("archiveCount").textContent = getArchive().length;
 loadStateToForm();
+if (typeof renderExtraPasalRows === "function") { renderExtraPasalRows(); }
 </script>
 </body>
 </html>
